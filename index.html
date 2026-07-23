@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>대화 주제 찾기</title>
+  <style>
+    :root {
+      --bg: #f6f7f2;
+      --ink: #151814;
+      --muted: #66706a;
+      --panel: #ffffff;
+      --line: #dfe4dc;
+      --soft: #edf3ef;
+      --green: #246b4c;
+      --blue: #265f91;
+      --rose: #9b4057;
+      --gold: #8b681c;
+      --shadow: 0 18px 46px rgba(23, 32, 26, 0.12);
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    body {
+      overflow-x: hidden;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: grid;
+      gap: 12px;
+      padding: 12px 0 14px;
+      background: rgba(246, 247, 242, 0.92);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 7vw, 2.4rem);
+      letter-spacing: 0;
+      line-height: 1;
+    }
+
+    .brand small {
+      color: var(--muted);
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .search-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .search {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 12px;
+      background: var(--panel);
+      color: var(--ink);
+      outline: none;
+      box-shadow: 0 8px 24px rgba(23, 32, 26, 0.06);
+    }
+
+    .search:focus {
+      border-color: #8ab79d;
+    }
+
+    .ghost {
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 13px;
+      background: var(--panel);
+      color: var(--ink);
+      cursor: pointer;
+      font-weight: 850;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .filters::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex: 0 0 auto;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0 14px;
+      background: var(--panel);
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 850;
+    }
+
+    .chip.active {
+      border-color: #235f45;
+      background: #235f45;
+      color: #fff;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(280px, 390px) 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .situation-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .situation {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 13px;
+      background: var(--panel);
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(23, 32, 26, 0.06);
+    }
+
+    .situation.active {
+      border-color: #235f45;
+      box-shadow: var(--shadow);
+    }
+
+    .situation strong {
+      display: block;
+      font-size: 1rem;
+      line-height: 1.25;
+    }
+
+    .situation span {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+
+    .detail {
+      display: grid;
+      gap: 12px;
+    }
+
+    .summary,
+    .favorite-panel,
+    .empty {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .summary {
+      display: grid;
+      gap: 12px;
+      padding: 15px;
+    }
+
+    .summary-head {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .summary h2 {
+      margin: 0;
+      font-size: clamp(1.2rem, 5vw, 1.75rem);
+      line-height: 1.16;
+      letter-spacing: 0;
+    }
+
+    .tag {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      padding: 6px 9px;
+      background: var(--soft);
+      color: var(--green);
+      font-size: 0.76rem;
+      font-weight: 900;
+    }
+
+    .starter {
+      border-left: 4px solid var(--green);
+      padding: 10px 12px;
+      background: #eef5f0;
+      color: #173426;
+      line-height: 1.55;
+      font-weight: 750;
+    }
+
+    .quick-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .action {
+      min-height: 40px;
+      border: 0;
+      border-radius: 8px;
+      background: #235f45;
+      color: #fff;
+      cursor: pointer;
+      font-weight: 900;
+    }
+
+    .action.secondary {
+      background: #2f5f8a;
+    }
+
+    .action.light {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .topic-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .topic {
+      display: grid;
+      gap: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--panel);
+      box-shadow: 0 10px 25px rgba(23, 32, 26, 0.06);
+    }
+
+    .topic.highlight {
+      border-color: #235f45;
+      box-shadow: var(--shadow);
+    }
+
+    .topic-top {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .topic h3 {
+      margin: 0;
+      font-size: 1.02rem;
+      line-height: 1.38;
+      letter-spacing: 0;
+    }
+
+    .tone {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      padding: 5px 8px;
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .tone.light {
+      background: var(--blue);
+    }
+
+    .tone.fun {
+      background: var(--gold);
+    }
+
+    .tone.deep {
+      background: var(--rose);
+    }
+
+    .tone.safe {
+      background: var(--green);
+    }
+
+    .why {
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.9rem;
+    }
+
+    .follow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .follow span {
+      border-radius: 999px;
+      padding: 7px 10px;
+      background: var(--soft);
+      color: #26312a;
+      font-size: 0.82rem;
+      line-height: 1.3;
+    }
+
+    .topic-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .favorite-panel {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .favorite-panel h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .favorite-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .favorite-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fbfcf9;
+      color: #202822;
+      line-height: 1.38;
+      font-size: 0.9rem;
+    }
+
+    .empty {
+      padding: 18px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      z-index: 20;
+      max-width: calc(100vw - 28px);
+      border-radius: 999px;
+      padding: 10px 14px;
+      background: #151814;
+      color: #fff;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+      transform: translate(-50%, 90px);
+      transition: transform 180ms ease;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .toast.show {
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 860px) {
+      .app {
+        padding: 10px;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .quick-row {
+        grid-template-columns: 1fr;
+      }
+
+      .brand {
+        align-items: start;
+      }
+
+      .brand small {
+        white-space: normal;
+        text-align: right;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>대화 주제 찾기</h1>
+        <small id="countLabel">0개 상황</small>
+      </div>
+      <div class="search-row">
+        <input class="search" id="searchInput" type="search" placeholder="상황이나 키워드 검색">
+        <button class="ghost" id="randomAnyButton" type="button">랜덤</button>
+      </div>
+      <nav class="filters" id="filters"></nav>
+    </header>
+
+    <section class="layout">
+      <div class="situation-list" id="situationList"></div>
+      <section class="detail" id="detail"></section>
+    </section>
+  </main>
+  <div class="toast" id="toast">복사됨</div>
+
+  <script>
+    (() => {
+      const situations = [
+        {
+          id: "silence",
+          title: "어색한 침묵이 생겼을 때",
+          label: "숨 막히기 전에 가볍게 돌리기",
+          tone: "safe",
+          starter: "갑자기 조용해졌네. 이런 순간에 보통 무슨 생각 해?",
+          avoid: "대답을 강요하거나 침묵을 실패처럼 말하지 않기.",
+          topics: [
+            topic("요즘 아무 생각 없이 보게 되는 영상 있어?", "가볍게 취향을 열 수 있어서 부담이 적어.", "light", ["알고리즘이 너한테 뭘 자꾸 추천해?", "그거 왜 계속 보게 돼?"]),
+            topic("최근에 생각보다 괜찮았던 하루가 있었어?", "좋은 기억을 작게 꺼내게 해줘.", "safe", ["그날 뭐가 제일 좋았어?", "그런 날이 더 많아지려면 뭐가 필요해?"]),
+            topic("너는 쉬는 날에 밖에 나가는 편이야, 집에 있는 편이야?", "성향 이야기라 자연스럽게 이어져.", "light", ["집에 있으면 보통 뭐 해?", "밖에 나가면 어디부터 가?"]),
+            topic("갑자기 하루가 비면 제일 먼저 뭐 할 것 같아?", "상상 질문이라 어색함을 부드럽게 풀어.", "fun", ["돈도 시간도 신경 안 쓰면?", "혼자 할래 같이 할래?"])
+          ]
+        },
+        {
+          id: "meal",
+          title: "밥 먹거나 카페에 있을 때",
+          label: "메뉴, 취향, 일상으로 시작하기",
+          tone: "light",
+          starter: "여기 오면 항상 고민돼. 너는 메뉴 고를 때 안전픽이야 모험픽이야?",
+          avoid: "상대가 먹는 양이나 가격을 평가하는 말은 피하기.",
+          topics: [
+            topic("너만의 실패 없는 메뉴 있어?", "음식 취향은 대체로 편하게 말하기 좋아.", "light", ["그 메뉴 맛있는 집 알아?", "언제부터 좋아했어?"]),
+            topic("카페에서 오래 있을 때 뭐 하는 편이야?", "생활 패턴으로 자연스럽게 넘어가.", "safe", ["작업 잘 되는 자리 따로 있어?", "음악 있는 곳이 좋아 조용한 곳이 좋아?"]),
+            topic("요즘 먹어본 것 중에 의외로 맛있었던 거 있어?", "최근 경험을 꺼내기 쉬워.", "light", ["어디서 먹었어?", "다시 먹을 정도야?"]),
+            topic("너는 단골집 생기면 계속 가는 편이야?", "습관과 취향을 같이 물을 수 있어.", "deep", ["단골이 되는 기준이 뭐야?", "분위기랑 맛 중 뭐가 더 중요해?"])
+          ]
+        },
+        {
+          id: "walk",
+          title: "둘이 걷는 중",
+          label: "주변 풍경을 이용해서 자연스럽게",
+          tone: "safe",
+          starter: "걸으면서 얘기하면 이상하게 좀 편해지는 것 같지 않아?",
+          avoid: "너무 진지한 질문을 갑자기 던지지 않기.",
+          topics: [
+            topic("이 동네에서 제일 마음에 드는 곳 있어?", "지금 있는 장소와 연결돼서 어색하지 않아.", "light", ["왜 거기가 좋아?", "나중에 또 가볼 만해?"]),
+            topic("너는 산책할 때 목적지 있는 게 좋아, 그냥 걷는 게 좋아?", "성향 이야기가 부드럽게 열린다.", "safe", ["혼자 걸을 때도 그래?", "음악 들으면서 걸어?"]),
+            topic("밤 산책이 좋아 낮 산책이 좋아?", "분위기와 취향을 같이 묻는다.", "fun", ["비 오는 날은 어때?", "산책하면서 자주 하는 생각 있어?"]),
+            topic("요즘 머리 비우고 싶을 때 뭐 해?", "깊은 이야기로 넘어가기 좋다.", "deep", ["그게 진짜 도움이 돼?", "최근에 머리 복잡했던 일이 있었어?"])
+          ]
+        },
+        {
+          id: "group",
+          title: "친구 무리에서 조용해졌을 때",
+          label: "한 명만 콕 집지 않고 모두가 답하기 쉽게",
+          tone: "fun",
+          starter: "우리 갑자기 토론 하나만 하자. 은근 갈리는 거.",
+          avoid: "한 사람을 몰아가거나 공개적으로 곤란하게 만들지 않기.",
+          topics: [
+            topic("여행 가면 계획파가 이겨, 즉흥파가 이겨?", "여러 명이 바로 의견을 낼 수 있어.", "fun", ["계획파 한 명은 꼭 있어야 해?", "즉흥 여행에서 어디까지 가능?"]),
+            topic("평생 하나만 먹는다면 면이야 밥이야?", "쓸데없지만 반응이 빨리 나와.", "fun", ["국물면 포함이야?", "볶음밥은 반칙이야?"]),
+            topic("답장 빠른 친구가 좋아, 만나서 잘 챙기는 친구가 좋아?", "친구 관계 이야기로 자연스럽게 이어져.", "light", ["너는 어느 쪽에 가까워?", "답장 늦어도 괜찮은 기준 있어?"]),
+            topic("다 같이 하루 놀러가면 어디가 제일 무난할까?", "실제 약속 이야기로 이어질 수 있어.", "safe", ["실내가 좋아 야외가 좋아?", "돈 많이 안 쓰는 코스면?"])
+          ]
+        },
+        {
+          id: "old-friend",
+          title: "오랜만에 만난 친구",
+          label: "근황을 캐묻지 않고 천천히",
+          tone: "safe",
+          starter: "오랜만인데 생각보다 어색하지 않아서 다행이다.",
+          avoid: "연애, 돈, 진로처럼 부담 큰 질문부터 들어가지 않기.",
+          topics: [
+            topic("요즘 네 하루 루틴은 좀 바뀌었어?", "근황을 부담 없이 넓게 물을 수 있어.", "safe", ["가장 많이 달라진 게 뭐야?", "예전이랑 비슷한 것도 있어?"]),
+            topic("최근에 새로 좋아진 거 있어?", "상대의 현재 관심사를 찾기 좋다.", "light", ["어쩌다 좋아졌어?", "나도 해볼 만해?"]),
+            topic("예전에 우리 했던 것 중에 아직 기억나는 거 있어?", "공유 기억을 살려서 친밀감이 생겨.", "deep", ["그때 진짜 웃겼던 거 뭐였지?", "다시 하면 재밌을까?"]),
+            topic("요즘 너답다고 느끼는 순간이 있어?", "조금 더 깊지만 부드러운 질문.", "deep", ["그런 순간이 자주 있어?", "반대로 너답지 않았던 때는?"])
+          ]
+        },
+        {
+          id: "new-friend",
+          title: "아직 별로 안 친한 친구",
+          label: "취향, 루틴, 작은 선택부터",
+          tone: "light",
+          starter: "나 아직 너 취향을 잘 몰라서 궁금한 거 하나 물어봐도 돼?",
+          avoid: "너무 사적인 정보나 평가받는 느낌의 질문 피하기.",
+          topics: [
+            topic("너는 쉬는 시간 생기면 보통 뭐 해?", "일상적인 취향을 알기 쉽다.", "light", ["그거 오래 좋아했어?", "혼자 하는 게 좋아?"]),
+            topic("사람들이 너에 대해 의외라고 하는 점 있어?", "가볍게 자기소개를 확장할 수 있어.", "fun", ["진짜 의외인데?", "너는 그 말 들으면 인정해?"]),
+            topic("요즘 제일 자주 쓰는 앱 뭐야?", "대답이 쉽고 관심사로 이어진다.", "light", ["왜 자주 써?", "추천할 만한 거 있어?"]),
+            topic("친해지면 말 많아지는 편이야, 처음부터 편한 편이야?", "현재 어색함을 자연스럽게 다룬다.", "safe", ["나는 어느 쪽처럼 보여?", "어떤 사람이랑 빨리 편해져?"])
+          ]
+        },
+        {
+          id: "message",
+          title: "카톡이나 DM으로 시작할 때",
+          label: "짧게 보내고 답하기 쉽게",
+          tone: "safe",
+          starter: "갑자기 생각나서 물어보는 건데.",
+          avoid: "긴 장문이나 바로 답하기 어려운 질문으로 시작하지 않기.",
+          topics: [
+            topic("요즘 볼 만한 거 있어? 짧은 것도 좋고.", "상대가 가볍게 추천하기 좋다.", "light", ["그거 어떤 느낌이야?", "처음부터 재밌어?"]),
+            topic("오늘 하루 한 줄로 표현하면 뭐야?", "대답 부담이 적고 근황을 알 수 있어.", "safe", ["왜 그 한 줄이야?", "내일은 좀 나아질 것 같아?"]),
+            topic("갑자기 생각났는데 너 그때 말한 거 어떻게 됐어?", "이전 대화를 이어줘서 관심이 느껴진다.", "deep", ["결과가 마음에 들어?", "생각보다 힘들진 않았어?"]),
+            topic("나 지금 선택장애 왔는데 A랑 B 중 뭐가 나아?", "상대가 쉽게 끼어들 수 있다.", "fun", ["왜 그쪽이야?", "너라면 바로 골라?"])
+          ]
+        },
+        {
+          id: "bad-mood",
+          title: "상대가 기분 안 좋아 보일 때",
+          label: "해결보다 여유를 먼저 주기",
+          tone: "safe",
+          starter: "오늘 좀 지쳐 보이는데, 말하기 싫으면 안 해도 돼.",
+          avoid: "바로 조언하거나 이유를 캐묻지 않기.",
+          topics: [
+            topic("그냥 옆에 있어주는 게 나아, 아니면 딴 얘기할까?", "상대가 원하는 방식을 고르게 해준다.", "safe", ["딴 얘기면 완전 가벼운 걸로 갈게.", "필요하면 조용히 있어도 돼."]),
+            topic("오늘 에너지 몇 퍼센트 정도야?", "상태를 숫자로 말하면 부담이 낮아진다.", "safe", ["그 정도면 꽤 힘들었겠다.", "조금이라도 회복하려면 뭐가 좋을까?"]),
+            topic("요즘 제일 거슬리는 게 하나 있다면 뭐야?", "감정을 작게 꺼낼 수 있다.", "deep", ["그게 계속 쌓였어?", "내가 뭘 해주면 편해?"]),
+            topic("오늘은 맛있는 거 먹고 그냥 넘기는 날로 할까?", "해결보다 회복 쪽으로 분위기를 돌린다.", "light", ["단 거 땡겨 짠 거 땡겨?", "가까운 데서 고르자."])
+          ]
+        },
+        {
+          id: "deep",
+          title: "조금 깊은 이야기로 넘어가고 싶을 때",
+          label: "갑자기 무겁지 않게",
+          tone: "deep",
+          starter: "이건 좀 진지한데, 부담 없이 대답해도 돼.",
+          avoid: "상대가 회피하면 더 파고들지 않기.",
+          topics: [
+            topic("요즘 너한테 제일 중요한 건 뭐야?", "가치관을 듣기 좋은 질문.", "deep", ["그게 전부터 중요했어?", "최근에 바뀐 계기가 있어?"]),
+            topic("예전보다 덜 신경 쓰게 된 게 있어?", "성장과 변화 이야기가 자연스럽다.", "deep", ["그걸 내려놓으니까 어땠어?", "아직 어려운 것도 있어?"]),
+            topic("친구한테 제일 고마울 때가 언제야?", "관계 이야기를 따뜻하게 열 수 있다.", "safe", ["그런 걸 잘 표현하는 편이야?", "반대로 서운한 기준도 있어?"]),
+            topic("요즘 너를 버티게 해주는 게 뭐야?", "상대가 힘든 시기일 때도 조심스럽게 물을 수 있다.", "deep", ["그게 꽤 큰 힘이 되나 보다.", "앞으로도 계속 붙잡고 싶은 거야?"])
+          ]
+        },
+        {
+          id: "school-work",
+          title: "학교나 직장에서 어색할 때",
+          label: "공통 환경부터 살짝 열기",
+          tone: "light",
+          starter: "여기 적응하는 거 생각보다 은근 신경 쓰이지 않아?",
+          avoid: "불평만 길어지게 만들거나 뒷담화로 몰고 가지 않기.",
+          topics: [
+            topic("처음 왔을 때 제일 헷갈렸던 거 뭐였어?", "공감하기 쉬운 환경 이야기.", "light", ["지금은 좀 익숙해졌어?", "나만 헷갈린 게 아니었네."]),
+            topic("여기서 제일 괜찮은 루틴 하나 있어?", "실용적인 정보도 얻고 대화도 이어진다.", "safe", ["그거 나도 해봐야겠다.", "반대로 별로인 루틴은?"]),
+            topic("점심이나 쉬는 시간엔 보통 어디 가?", "다음 약속으로 이어지기 쉽다.", "light", ["거기 괜찮아?", "다음에 같이 가도 되겠다."]),
+            topic("일이나 공부할 때 집중 잘 되는 방식 있어?", "상대의 습관과 성향을 알 수 있다.", "deep", ["음악 들으면서 해?", "마감이 있어야 되는 편이야?"])
+          ]
+        },
+        {
+          id: "game-hobby",
+          title: "게임, 운동, 취미 얘기할 때",
+          label: "취향이 맞으면 오래 이어짐",
+          tone: "fun",
+          starter: "요즘 뭐 하나 꽂힌 거 있어?",
+          avoid: "상대 취미를 평가하거나 실력 비교로 몰고 가지 않기.",
+          topics: [
+            topic("최근에 시간 순삭된 거 있어?", "몰입 경험은 말하기 쉽다.", "fun", ["왜 그렇게 빠졌어?", "처음 시작하기 쉬워?"]),
+            topic("잘하진 않아도 계속 하게 되는 취미 있어?", "잘해야 한다는 부담을 줄여준다.", "safe", ["그냥 하는 재미가 큰가 보다.", "언제 제일 재밌어?"]),
+            topic("운동이나 게임에서 너는 승부욕 있는 편이야?", "가볍게 성격 이야기로 이어진다.", "fun", ["져도 괜찮아?", "팀플이 좋아 개인전이 좋아?"]),
+            topic("남한테 추천하고 싶은 취미 하나만 고르면?", "상대가 좋아하는 걸 소개하게 한다.", "light", ["입문 장벽은 어때?", "나도 하면 잘 맞을까?"])
+          ]
+        },
+        {
+          id: "travel",
+          title: "여행이나 놀러가는 얘기",
+          label: "상상만 해도 분위기가 풀림",
+          tone: "fun",
+          starter: "갑자기 떠날 수 있으면 어디 가고 싶어?",
+          avoid: "돈이나 일정 압박으로 바로 현실 검토하지 않기.",
+          topics: [
+            topic("완전 쉬는 여행이 좋아, 빡세게 돌아다니는 여행이 좋아?", "여행 성향은 말이 잘 붙는다.", "light", ["아침형 일정 가능해?", "하루 한 곳만 가도 괜찮아?"]),
+            topic("바다, 도시, 산 중에 지금 제일 끌리는 건?", "상대 컨디션과 취향이 같이 드러난다.", "fun", ["왜 거기가 끌려?", "혼자 가도 괜찮아?"]),
+            topic("여행 가면 사진 많이 찍는 편이야?", "작은 습관 이야기로 연결된다.", "light", ["풍경 찍어 사람 찍어?", "사진 안 찍으면 기억은 어떻게 남겨?"]),
+            topic("살면서 한 번쯤 가보고 싶은 곳 있어?", "조금 더 깊은 꿈 이야기로 넘어갈 수 있다.", "deep", ["언제쯤 가보고 싶어?", "누구랑 가면 좋을 것 같아?"])
+          ]
+        },
+        {
+          id: "after-conflict",
+          title: "살짝 서먹해진 뒤",
+          label: "부담 낮게 다시 붙이기",
+          tone: "safe",
+          starter: "우리 좀 어색해진 것 같아서, 가볍게 다시 얘기하고 싶었어.",
+          avoid: "처음부터 잘잘못을 따지거나 사과를 요구하지 않기.",
+          topics: [
+            topic("요즘 어떻게 지냈어?", "가장 기본이지만 다시 시작하기 좋다.", "safe", ["최근에 바쁜 일 있었어?", "몸은 좀 괜찮아?"]),
+            topic("내가 혹시 불편하게 한 게 있으면 말해줘도 돼.", "상대에게 선택권을 준다.", "deep", ["지금 말하기 어렵다면 나중에 해도 돼.", "나는 다시 편하게 지내고 싶어."]),
+            topic("예전처럼 가볍게 얘기하고 싶은데 괜찮아?", "관계 회복 의도를 직접적으로 전한다.", "safe", ["부담 주려는 건 아니야.", "천천히 해도 괜찮아."]),
+            topic("일단 밥이나 커피 한 번 할래?", "말보다 짧은 만남으로 회복할 여지를 만든다.", "light", ["짧게만 봐도 괜찮아.", "편한 날 알려줘."])
+          ]
+        }
+      ];
+
+      situations.push(
+        {
+          id: "home-way",
+          title: "집 가는 길에 같이 있을 때",
+          label: "하루를 정리하면서 가볍게",
+          tone: "safe",
+          starter: "오늘 하루 점수로 치면 몇 점이야?",
+          avoid: "피곤해 보이면 계속 붙잡고 길게 말 시키지 않기.",
+          topics: [
+            topic("오늘 제일 기억나는 장면 하나만 고르면?", "하루 이야기를 부담 없이 꺼낼 수 있어.", "safe", ["그게 왜 기억에 남아?", "좋은 쪽이야 별로인 쪽이야?"]),
+            topic("집 가면 제일 먼저 뭐 할 거야?", "대답이 쉽고 생활감이 있어.", "light", ["씻기 먼저야 눕기 먼저야?", "바로 잘 수 있는 편이야?"]),
+            topic("오늘 하루 중에 생각보다 웃겼던 거 있었어?", "피곤한 분위기를 살짝 풀어줘.", "fun", ["그 상황 다시 생각해도 웃겨?", "누구한테 말해주고 싶었어?"]),
+            topic("내일의 너한테 하나만 부탁한다면 뭐 할래?", "가볍지만 살짝 깊은 자기 얘기로 이어져.", "deep", ["그걸 해주면 좀 편해질까?", "요즘 자꾸 미루는 게 있어?"]),
+            topic("요즘 집 가는 길에 자주 듣는 노래 있어?", "음악 취향으로 자연스럽게 넘어가기 좋아.", "light", ["가사 때문에 들어 멜로디 때문에 들어?", "나도 들어볼 만해?"])
+          ]
+        },
+        {
+          id: "two-left",
+          title: "무리에서 둘만 남았을 때",
+          label: "갑자기 어색해지는 순간 넘기기",
+          tone: "safe",
+          starter: "갑자기 둘만 남으니까 살짝 새롭다.",
+          avoid: "방금 나간 사람 얘기나 뒷담화로 바로 가지 않기.",
+          topics: [
+            topic("너는 여러 명이 편해, 둘이 얘기하는 게 편해?", "지금 상황을 자연스럽게 대화로 바꿔.", "safe", ["왜 그쪽이 편해?", "처음엔 좀 어색한 편이야?"]),
+            topic("아까 얘기 중에 제일 웃겼던 거 뭐였어?", "공유한 장면을 다시 꺼내기 쉬워.", "fun", ["그때 표정 봤어?", "그 얘기 더 할 수 있었는데."]),
+            topic("너는 사람 볼 때 처음에 뭐가 제일 눈에 들어와?", "상대의 관찰 방식을 알 수 있어.", "deep", ["말투? 분위기? 행동?", "나는 어떤 쪽으로 보여?"]),
+            topic("둘이 있을 때랑 여럿이 있을 때 성격 달라지는 편이야?", "친해지는 느낌을 부드럽게 만든다.", "safe", ["어느 쪽이 진짜 너에 가까워?", "나는 좀 달라지는 것 같아?"]),
+            topic("이럴 때 보통 아무 말이나 하는 편이야, 조용히 있는 편이야?", "어색함 자체를 가볍게 다룰 수 있어.", "light", ["나는 지금 아무 말이나 하는 중.", "조용한 것도 괜찮긴 해."])
+          ]
+        },
+        {
+          id: "birthday",
+          title: "생일이나 기념일 근처",
+          label: "축하와 취향을 자연스럽게",
+          tone: "light",
+          starter: "생일이나 기념일 챙기는 거 좋아하는 편이야?",
+          avoid: "선물 가격이나 누가 뭘 해줬는지 비교하지 않기.",
+          topics: [
+            topic("받으면 제일 기분 좋은 선물 종류가 있어?", "상대 취향을 알기 좋고 실용적이야.", "light", ["실용적인 게 좋아 감성적인 게 좋아?", "깜짝 선물은 좋아해?"]),
+            topic("생일날 조용히 보내고 싶어, 크게 보내고 싶어?", "성향이 바로 드러나는 질문.", "safe", ["매년 비슷하게 보내?", "기억에 남는 생일 있었어?"]),
+            topic("축하받을 때 제일 좋은 말이 뭐야?", "상대가 원하는 표현을 알 수 있어.", "deep", ["그런 말을 들으면 왜 좋아?", "반대로 부담스러운 말은?"]),
+            topic("케이크 있으면 초코야 생크림이야 치즈야?", "쉽고 귀여운 취향 질문.", "fun", ["과일 올라간 건 인정?", "한 조각만 먹는 편이야?"]),
+            topic("올해 안에 스스로에게 해주고 싶은 게 있어?", "기념일에서 목표 이야기로 자연스럽게 이어져.", "deep", ["왜 그걸 해주고 싶어?", "작게라도 시작할 수 있을까?"])
+          ]
+        },
+        {
+          id: "exam-interview",
+          title: "시험이나 면접 전후",
+          label: "부담 주지 않고 응원하기",
+          tone: "safe",
+          starter: "결과 얘기 말고, 일단 버틴 것만으로도 꽤 큰 일 한 거 아냐?",
+          avoid: "점수, 합격 여부, 실수부터 캐묻지 않기.",
+          topics: [
+            topic("끝나고 나면 제일 먼저 뭐 하고 싶어?", "긴장을 풀어주는 방향으로 대화가 간다.", "safe", ["먹고 싶은 거 있어?", "잠부터 자고 싶어?"]),
+            topic("준비하면서 제일 힘들었던 구간은 뭐였어?", "노력을 인정하는 질문이야.", "deep", ["그때 어떻게 넘겼어?", "다시 하라면 다르게 할 것 같아?"]),
+            topic("긴장될 때 너만의 루틴 있어?", "실용적이고 편하게 이어져.", "light", ["효과 진짜 있어?", "음악 듣는 편이야?"]),
+            topic("오늘은 결과 말고 회복 플랜부터 짜자. 뭐가 좋아?", "상대를 평가 모드에서 꺼내줘.", "safe", ["맛있는 거, 산책, 게임 중에?", "혼자 쉬는 게 나을까?"]),
+            topic("나중에 웃으면서 말할 수 있을 것 같은 순간 있었어?", "무거운 경험을 살짝 가볍게 바꿔.", "fun", ["그때 속으로 뭐 생각했어?", "다시 생각해도 어이없어?"])
+          ]
+        },
+        {
+          id: "drinking",
+          title: "술자리나 늦은 밤 분위기",
+          label: "조금 솔직하지만 선 넘지 않게",
+          tone: "fun",
+          starter: "오늘은 진실게임 말고 순한맛 질문만 하자.",
+          avoid: "상대가 원하지 않는 연애, 비밀, 폭로 질문 피하기.",
+          topics: [
+            topic("친구한테 들으면 은근 기분 좋은 말 있어?", "술자리에서도 따뜻하게 갈 수 있어.", "safe", ["그 말 들으면 왜 좋아?", "넌 그런 말 잘 하는 편이야?"]),
+            topic("요즘 가장 자주 하는 생각이 뭐야?", "깊어질 수 있지만 부담은 낮아.", "deep", ["그 생각이 좋은 쪽이야?", "누구한테 말한 적 있어?"]),
+            topic("너는 취하면 말 많아져 조용해져?", "술자리 분위기와 바로 연결돼.", "fun", ["지금은 어느 쪽이야?", "친구들이 뭐라고 해?"]),
+            topic("사람한테 정 붙는 포인트가 뭐야?", "관계 이야기를 부드럽게 열어.", "deep", ["작은 배려? 유머? 말투?", "반대로 확 식는 포인트는?"]),
+            topic("오늘 있었던 일 중에 건배사 하나 만든다면?", "무겁지 않고 다 같이 웃기 좋아.", "fun", ["너무 진지한 거 금지.", "두 글자로 줄이면?"])
+          ]
+        },
+        {
+          id: "first-meet",
+          title: "처음 만난 자리",
+          label: "자기소개를 질문처럼 부드럽게",
+          tone: "light",
+          starter: "처음 만났을 때 제일 무난한 질문이 뭘까 고민하다가 그냥 물어볼게.",
+          avoid: "나이, 연애, 집안, 돈처럼 개인정보로 시작하지 않기.",
+          topics: [
+            topic("요즘 일상에서 제일 많이 차지하는 게 뭐야?", "상대를 넓게 이해하기 좋아.", "safe", ["좋아서 하는 거야 해야 해서 하는 거야?", "그게 꽤 오래됐어?"]),
+            topic("처음 만난 사람이랑 빨리 친해지는 편이야?", "현재 분위기를 편하게 인정할 수 있어.", "light", ["나는 어느 정도인 것 같아?", "친해지는 데 뭐가 중요해?"]),
+            topic("취향 하나만 소개한다면 뭐 소개할래?", "자기소개보다 덜 딱딱해.", "fun", ["그 취향은 오래됐어?", "입문 추천 가능?"]),
+            topic("주말에 보통 어디에 에너지를 쓰는 편이야?", "생활 패턴을 자연스럽게 물어.", "safe", ["사람 만나기? 쉬기? 취미?", "이번 주말도 그래?"]),
+            topic("요즘 스스로 좀 바뀌었다고 느끼는 점 있어?", "조금 깊은 첫 대화로 넘어갈 수 있어.", "deep", ["좋은 변화야?", "왜 바뀐 것 같아?"])
+          ]
+        },
+        {
+          id: "library-quiet",
+          title: "조용한 장소에서 짧게 말할 때",
+          label: "작게 물어보고 빨리 빠지기",
+          tone: "safe",
+          starter: "작게 하나만 물어봐도 돼?",
+          avoid: "길게 붙잡거나 주변 사람들 신경 쓰이게 하지 않기.",
+          topics: [
+            topic("끝나고 뭐 먹을 계획 있어?", "짧고 답하기 쉬워.", "light", ["정해진 거 없으면 같이 고민하자.", "단 거 땡겨?"]),
+            topic("오늘 집중 잘 돼?", "현재 상태를 짧게 확인할 수 있어.", "safe", ["나는 좀 왔다 갔다 해.", "쉬는 타이밍 언제야?"]),
+            topic("이따 잠깐 산책할래?", "짧은 다음 행동으로 이어지기 좋아.", "light", ["5분만 나가도 괜찮을 듯.", "바람 쐬면 좀 낫더라."]),
+            topic("지금 하는 거 끝나면 제일 하고 싶은 거 뭐야?", "작게 회복 이야기를 꺼낼 수 있어.", "safe", ["그거 생각하면서 버티는 중이야?", "조금만 더 하면 끝나?"]),
+            topic("오늘의 집중력 상태를 날씨로 말하면?", "조용한 공간에서도 작은 농담으로 풀려.", "fun", ["나는 흐림에 소나기.", "맑음이긴 해?"])
+          ]
+        },
+        {
+          id: "bus-subway",
+          title: "버스나 지하철 같이 탈 때",
+          label: "짧은 이동 시간에 부담 없이",
+          tone: "light",
+          starter: "이동할 때 보통 뭐 하면서 가?",
+          avoid: "상대가 이어폰 끼고 쉬고 싶어 하면 길게 말 걸지 않기.",
+          topics: [
+            topic("이동 시간에 음악, 영상, 멍때리기 중 뭐가 제일 많아?", "대답이 쉽고 취향으로 이어져.", "light", ["멍때리기도 실력이지.", "요즘 자주 듣는 거 있어?"]),
+            topic("창밖 보는 거 좋아해?", "주변 상황을 자연스럽게 활용해.", "safe", ["나는 가끔 사람 구경하게 돼.", "같은 길도 시간대 따라 다르더라."]),
+            topic("대중교통에서 제일 싫은 순간 있어?", "공감 포인트가 잘 생겨.", "fun", ["그건 진짜 인정.", "그럴 때 어떻게 참아?"]),
+            topic("목적지 도착하면 바로 할 일 있어?", "다음 일정 이야기로 이어져.", "light", ["바쁘네.", "끝나고 쉬는 시간은 있어?"]),
+            topic("혼자 이동할 때 생각 정리 잘 되는 편이야?", "짧지만 깊은 얘기로 갈 수 있어.", "deep", ["오히려 복잡해져?", "그때 자주 떠오르는 생각 있어?"])
+          ]
+        },
+        {
+          id: "waiting",
+          title: "누군가를 기다리는 중",
+          label: "기다림을 대화 재료로 쓰기",
+          tone: "fun",
+          starter: "기다리는 시간 애매하니까 아무 질문이나 하나 하자.",
+          avoid: "늦은 사람을 지나치게 몰아가며 분위기 망치지 않기.",
+          topics: [
+            topic("너는 약속 시간 딱 맞춰 오는 편이야, 일찍 오는 편이야?", "현재 상황이랑 바로 연결돼.", "light", ["늦으면 얼마나 불안해?", "일찍 오면 뭐 하면서 기다려?"]),
+            topic("기다릴 때 핸드폰 배터리 없으면 뭐 해?", "상상만 해도 웃긴 질문.", "fun", ["진짜 불안할 듯.", "그럼 사람 구경하나?"]),
+            topic("10분 빈 시간 생기면 제일 자주 하는 거 뭐야?", "작은 습관을 알 수 있어.", "safe", ["짧은 영상? 게임? 연락?", "난 괜히 앱만 왔다 갔다 해."]),
+            topic("기다리는 걸 잘 참는 편이야?", "성향 이야기로 자연스럽게 이어져.", "deep", ["어떤 기다림이 제일 힘들어?", "기다릴 만한 사람 기준 있어?"]),
+            topic("지금 주변에서 제일 눈에 띄는 거 하나 고르면?", "바로 눈앞에서 대화 소재를 만든다.", "light", ["나도 그거 봤어.", "왜 그게 눈에 들어왔어?"])
+          ]
+        },
+        {
+          id: "shopping",
+          title: "쇼핑하거나 구경할 때",
+          label: "취향을 보고 바로 묻기",
+          tone: "light",
+          starter: "너는 물건 살 때 바로 사는 편이야 한참 고민하는 편이야?",
+          avoid: "상대의 소비 습관을 판단하는 말 피하기.",
+          topics: [
+            topic("살까 말까 오래 고민하는 물건 종류 있어?", "소비 취향과 성격을 같이 알 수 있어.", "light", ["옷? 전자기기? 먹을 거?", "결국 사는 편이야?"]),
+            topic("디자인이 중요해 기능이 중요해?", "취향이 바로 드러난다.", "fun", ["둘 중 하나만 고르면?", "색깔도 많이 봐?"]),
+            topic("최근에 산 것 중에 만족도 높은 거 있어?", "추천 대화로 이어지기 좋아.", "safe", ["왜 만족했어?", "나도 살 만해?"]),
+            topic("충동구매하고 후회한 적 있어?", "가볍게 웃을 수 있는 소재.", "fun", ["그래도 잠깐은 행복했지?", "지금도 갖고 있어?"]),
+            topic("선물 고를 때 제일 어려운 사람은 누구야?", "관계와 취향 이야기가 같이 열린다.", "deep", ["왜 어려워?", "그래도 잘 맞춘 적 있어?"])
+          ]
+        },
+        {
+          id: "movie",
+          title: "영화나 드라마 보고 난 뒤",
+          label: "감상평 싸움 없이 취향 묻기",
+          tone: "fun",
+          starter: "스포 없이 한 줄 평 하면 뭐야?",
+          avoid: "상대 감상을 바로 반박하거나 취향을 무시하지 않기.",
+          topics: [
+            topic("제일 기억에 남는 장면 뭐였어?", "감상 대화의 가장 무난한 시작.", "light", ["왜 그 장면이 남았어?", "다시 보고 싶어?"]),
+            topic("주인공보다 더 눈에 들어온 캐릭터 있었어?", "캐릭터 취향으로 이어져.", "fun", ["그 캐릭터 왜 좋았어?", "현실에 있으면 친해질 수 있어?"]),
+            topic("너는 열린 결말 좋아해 싫어해?", "취향 차이가 재밌게 나온다.", "fun", ["상상할 여지가 좋아?", "확실히 끝나는 게 좋아?"]),
+            topic("이 작품을 누구한테 추천하고 싶어?", "상대의 주변 관계도 살짝 보인다.", "safe", ["왜 그 사람이 생각나?", "추천하면 좋아할 것 같아?"]),
+            topic("보고 나서 기분이 바뀐 장면이 있었어?", "조금 더 깊은 감상으로 넘어간다.", "deep", ["그 장면이 왜 걸렸어?", "비슷한 경험이 있어?"])
+          ]
+        },
+        {
+          id: "music",
+          title: "노래나 플레이리스트 얘기",
+          label: "취향 공유로 빨리 가까워지기",
+          tone: "light",
+          starter: "요즘 자주 듣는 노래 하나만 알려줘.",
+          avoid: "상대 음악 취향을 촌스럽다거나 이상하다고 하지 않기.",
+          topics: [
+            topic("요즘 반복 재생하는 곡 있어?", "가볍고 공유하기 쉬워.", "light", ["언제 들으면 좋아?", "가사 때문에 좋아?"]),
+            topic("기분 안 좋을 때 듣는 노래 따로 있어?", "감정 이야기로 부드럽게 넘어가.", "deep", ["그 노래 들으면 좀 나아져?", "누가 추천해준 거야?"]),
+            topic("노래방 가면 무조건 부르는 곡 있어?", "웃긴 에피소드로 이어지기 좋아.", "fun", ["그건 자신 있는 곡이야?", "첫 곡으로 가능?"]),
+            topic("플레이리스트 제목 짓는 편이야?", "작은 습관과 감성을 물을 수 있어.", "fun", ["제목 뭐라고 지어?", "상황별로 나눠?"]),
+            topic("누가 추천해준 노래가 오래 남은 적 있어?", "관계 기억으로 자연스럽게 깊어진다.", "deep", ["누가 추천해줬어?", "왜 오래 남았어?"])
+          ]
+        },
+        {
+          id: "rain",
+          title: "비 오거나 날씨 얘기할 때",
+          label: "흔한 말에서 취향으로 확장",
+          tone: "safe",
+          starter: "비 오는 날 좋아하는 편이야?",
+          avoid: "날씨 불평만 길게 이어가지 않기.",
+          topics: [
+            topic("비 오는 날 집에 있으면 뭐 하고 싶어?", "편안한 취향을 묻기 좋아.", "light", ["영화? 잠? 배달?", "그런 날은 음악 뭐 들어?"]),
+            topic("날씨에 기분 영향 많이 받는 편이야?", "컨디션 이야기로 이어져.", "safe", ["흐린 날은 좀 처져?", "맑으면 바로 기분 좋아져?"]),
+            topic("눈 오는 날이랑 비 오는 날 중 뭐가 더 좋아?", "쉽고 귀여운 선택 질문.", "fun", ["이유가 감성적이네.", "추운 건 괜찮아?"]),
+            topic("날씨 때문에 기억나는 하루 있어?", "작은 추억을 꺼내기 좋다.", "deep", ["그날 왜 기억나?", "좋은 기억이야?"]),
+            topic("우산 같이 쓰는 거 어색해 편해?", "상황 따라 살짝 웃기게 갈 수 있어.", "fun", ["키 차이 나면 힘들지.", "우산 큰 거 선호?"])
+          ]
+        },
+        {
+          id: "friend-worry",
+          title: "친구가 고민을 꺼냈을 때",
+          label: "조언보다 듣는 쪽으로",
+          tone: "safe",
+          starter: "내가 바로 해결책 말하기보다 일단 들어도 돼?",
+          avoid: "비교, 훈계, 성급한 결론 내리기 피하기.",
+          topics: [
+            topic("지금은 들어주는 게 좋아, 같이 방법 찾는 게 좋아?", "상대가 원하는 도움 방식을 직접 고르게 해.", "safe", ["그럼 일단 들을게.", "방법 찾는 거면 같이 쪼개보자."]),
+            topic("그 일이 제일 힘든 이유가 뭐야?", "문제보다 감정을 볼 수 있어.", "deep", ["그 부분이 계속 걸렸구나.", "누가 알아줬으면 했어?"]),
+            topic("지금 당장 조금이라도 덜 힘들려면 뭐가 필요해?", "현실적인 회복으로 이어져.", "safe", ["밥? 잠? 정리? 산책?", "내가 할 수 있는 거 있어?"]),
+            topic("이 얘기 다른 사람한테도 했어?", "상대의 지지망을 조심스럽게 확인해.", "deep", ["말하고 나서 좀 나아졌어?", "혼자 들고 있기엔 무거웠겠다."]),
+            topic("오늘은 결론 안 내도 되는 걸로 하자.", "대화가 압박으로 변하는 걸 막아.", "safe", ["그냥 여기까지 말한 것도 큰데.", "다음에 또 얘기해도 돼."])
+          ]
+        },
+        {
+          id: "apology",
+          title: "사과하거나 풀어야 할 때",
+          label: "방어하지 않고 짧게",
+          tone: "deep",
+          starter: "내가 그때 불편하게 했던 것 같아서 미안하다고 말하고 싶었어.",
+          avoid: "미안한데, 라고 시작해서 변명 붙이지 않기.",
+          topics: [
+            topic("내가 놓친 부분이 있으면 듣고 싶어.", "상대의 감정을 들을 여지를 만들어.", "deep", ["말하기 어려우면 천천히 말해도 돼.", "중간에 끊지 않고 들을게."]),
+            topic("그때 네 입장에서는 어땠어?", "내 시각보다 상대 시각을 먼저 둔다.", "safe", ["그렇게 느꼈다면 이해돼.", "그 부분은 내가 생각이 짧았어."]),
+            topic("앞으로는 어떻게 하는 게 덜 불편할까?", "회복을 구체적으로 만들 수 있어.", "deep", ["그건 내가 조심할게.", "다음엔 먼저 물어볼게."]),
+            topic("지금 바로 풀자는 뜻은 아니고, 말은 해두고 싶었어.", "상대에게 시간을 주는 표현.", "safe", ["부담 주려는 건 아니야.", "나중에 편할 때 얘기해도 돼."]),
+            topic("우리 사이가 이상하게 남는 건 싫어서 얘기했어.", "관계 회복 의도를 솔직하게 말한다.", "deep", ["천천히 괜찮아졌으면 좋겠어.", "내가 더 조심할게."])
+          ]
+        },
+        {
+          id: "long-distance",
+          title: "멀리 있는 친구랑 연락할 때",
+          label: "끊긴 흐름 다시 살리기",
+          tone: "safe",
+          starter: "오랜만인데 갑자기 네 생각나서 연락했어.",
+          avoid: "왜 연락 안 했냐고 따지듯 시작하지 않기.",
+          topics: [
+            topic("요즘 네 동네는 어때?", "멀리 있다는 차이를 자연스럽게 쓴다.", "light", ["거기서 제일 좋은 곳 있어?", "날씨는 괜찮아?"]),
+            topic("최근 사진첩에서 마음에 드는 사진 하나 있어?", "텍스트보다 공유하기 쉬운 소재.", "fun", ["왜 그 사진이 좋아?", "나중에 보여줘."]),
+            topic("요즘 하루 중 제일 자주 생각나는 시간이 언제야?", "근황을 조금 더 깊게 물을 수 있어.", "deep", ["그 시간이 좋은 시간이야?", "그때 보통 뭐 해?"]),
+            topic("우리 다음에 만나면 뭐부터 할까?", "미래 약속으로 대화를 살린다.", "safe", ["밥부터 먹자.", "전에 가던 데 다시 갈까?"]),
+            topic("멀어져도 그대로인 취향 하나 있어?", "예전과 현재를 이어준다.", "deep", ["그건 진짜 너답다.", "언제부터 그랬지?"])
+          ]
+        },
+        {
+          id: "crush-soft",
+          title: "살짝 호감 있는 친구랑",
+          label: "부담스럽지 않게 가까워지기",
+          tone: "safe",
+          starter: "너랑 얘기하면 은근 편해서 궁금한 게 많아져.",
+          avoid: "상대가 부담 느낄 만큼 직진하거나 확인받으려 하지 않기.",
+          topics: [
+            topic("너는 어떤 사람 옆에 있을 때 편해져?", "호감 표현 없이도 친밀한 질문.", "deep", ["말 많은 사람? 조용한 사람?", "나는 어느 쪽에 가까워?"]),
+            topic("같이 있으면 시간이 빨리 가는 사람 특징이 뭐야?", "자연스럽게 관계 감각을 묻는다.", "safe", ["웃긴 사람? 잘 들어주는 사람?", "그런 사람 주변에 있어?"]),
+            topic("연락할 때 부담 없는 빈도가 있어?", "연락 스타일을 조심스럽게 확인해.", "light", ["답장 느려도 괜찮은 편이야?", "짧게 자주가 좋아 길게 가끔이 좋아?"]),
+            topic("요즘 누가 해주면 기분 좋아지는 작은 행동 있어?", "상대를 배려하는 힌트를 얻을 수 있어.", "deep", ["그런 거 기억해주는 사람 좋지.", "너는 그런 거 잘 해주는 편이야?"]),
+            topic("다음에 같이 가보고 싶은 곳 있어?", "약속으로 이어질 수 있지만 부담은 낮아.", "safe", ["가볍게 카페도 괜찮고.", "너 취향인 곳 궁금해."])
+          ]
+        },
+        {
+          id: "awkward-call",
+          title: "전화나 영상통화가 어색할 때",
+          label: "화면 너머 침묵 줄이기",
+          tone: "light",
+          starter: "전화는 처음 1분이 제일 어색한 것 같아.",
+          avoid: "상대가 피곤해 보이면 통화를 길게 끌지 않기.",
+          topics: [
+            topic("지금 주변에 보이는 거 하나만 설명해줘.", "통화에서 바로 쓸 수 있는 소재.", "fun", ["생각보다 생생한데?", "내 주변도 말해줄게."]),
+            topic("오늘 목소리 상태를 날씨로 말하면?", "가볍게 컨디션을 묻는 방법.", "fun", ["나는 약간 흐림.", "맑아질 가능성 있어?"]),
+            topic("전화하면서 뭘 같이 하면 덜 어색할까?", "같이 할 행동을 만들 수 있어.", "safe", ["각자 정리하면서?", "같은 영상 틀어놓고?"]),
+            topic("오늘 있었던 일 중에 30초짜리 얘기 하나만 해줘.", "길지 않아서 부담이 적어.", "light", ["딱 30초만.", "내 것도 하나 말할게."]),
+            topic("통화가 편한 사람이랑 불편한 사람 차이가 뭐야?", "상대의 소통 스타일을 알 수 있어.", "deep", ["침묵이 괜찮은지가 큰가?", "나는 지금 어느 쪽이야?"])
+          ]
+        },
+        {
+          id: "team-project",
+          title: "팀플이나 같이 일할 때",
+          label: "딱딱하지 않게 협업 풀기",
+          tone: "safe",
+          starter: "우리 일 얘기만 하면 너무 딱딱하니까 스타일 먼저 맞춰볼까?",
+          avoid: "누가 더 못한다는 식의 비교나 책임 몰기 피하기.",
+          topics: [
+            topic("너는 바로 역할 나누는 게 편해, 일단 같이 보는 게 편해?", "협업 스타일을 부드럽게 확인해.", "safe", ["나는 이렇게 하면 편하더라.", "중간 점검은 자주 할까?"]),
+            topic("마감 전날형이야 미리 끝내는 형이야?", "팀플에서 꼭 필요한 정보이면서 가볍다.", "fun", ["솔직히 나는 흔들릴 때 있어.", "마감이 있어야 힘 나는 편?"]),
+            topic("피드백 받을 때 어떤 방식이 제일 편해?", "갈등을 미리 줄이는 질문.", "deep", ["바로 말해주는 게 좋아?", "글로 정리해주는 게 좋아?"]),
+            topic("이번 작업 끝나면 우리 보상 뭐 할까?", "고생을 같이 견디는 느낌을 만든다.", "light", ["맛있는 거?", "그거 생각하고 버티자."]),
+            topic("팀플할 때 제일 고마운 행동이 뭐야?", "서로 배려 포인트를 알 수 있다.", "safe", ["그건 진짜 중요하지.", "나는 답장 빠른 거 좋더라."])
+          ]
+        },
+        {
+          id: "energy-low",
+          title: "내가 말 꺼낼 에너지가 없을 때",
+          label: "짧고 솔직하게 시작하기",
+          tone: "safe",
+          starter: "나 지금 말주변이 좀 없는데, 그래도 얘기는 하고 싶어.",
+          avoid: "억지로 텐션 올리다가 더 지치지 않기.",
+          topics: [
+            topic("짧은 질문 하나만 할게. 오늘 괜찮았던 거 하나 있어?", "상대에게도 부담이 적고 나도 길게 말 안 해도 돼.", "safe", ["그거 좋다.", "그런 거 하나라도 있으면 다행이지."]),
+            topic("오늘은 내가 리액션 담당해도 돼?", "솔직하지만 귀엽게 역할을 정할 수 있어.", "fun", ["말해주면 잘 들을게.", "리액션은 성실히 할게."]),
+            topic("우리 그냥 아무 주제나 3분만 얘기할까?", "대화 시간을 작게 정해서 부담을 줄여.", "light", ["3분 지나면 쉬어도 됨.", "타이머 켤까?"]),
+            topic("요즘 마음이 좀 조용해지는 순간 있어?", "에너지 낮을 때도 가능한 깊은 질문.", "deep", ["그 순간이 자주 있었으면 좋겠다.", "나는 요즘 그런 시간이 필요해."]),
+            topic("말 안 해도 같이 있으면 편한 사람 기준이 뭐야?", "침묵도 괜찮은 관계로 풀 수 있어.", "deep", ["그런 사람 있으면 좋지.", "침묵이 불편하지 않은 게 큰 것 같아."])
+          ]
+        }
+      );
+
+      const tones = [
+        { id: "all", label: "전체" },
+        { id: "safe", label: "부담 적게" },
+        { id: "light", label: "가볍게" },
+        { id: "fun", label: "웃기게" },
+        { id: "deep", label: "깊게" },
+        { id: "favorite", label: "저장함" }
+      ];
+
+      const els = {
+        filters: document.getElementById("filters"),
+        list: document.getElementById("situationList"),
+        detail: document.getElementById("detail"),
+        search: document.getElementById("searchInput"),
+        randomAny: document.getElementById("randomAnyButton"),
+        count: document.getElementById("countLabel"),
+        toast: document.getElementById("toast")
+      };
+
+      let activeTone = "all";
+      let activeId = situations[0].id;
+      let highlightedTopic = null;
+      let favorites = loadFavorites();
+
+      renderFilters();
+      render();
+
+      els.search.addEventListener("input", () => render());
+      els.randomAny.addEventListener("click", () => {
+        const pool = filteredSituations();
+        if (!pool.length) return;
+        const situation = pool[Math.floor(Math.random() * pool.length)];
+        activeId = situation.id;
+        highlightedTopic = situation.topics[Math.floor(Math.random() * situation.topics.length)].id;
+        render();
+        scrollDetail();
+      });
+
+      function topic(text, why, tone, follow) {
+        return {
+          id: hash(text),
+          text,
+          why,
+          tone,
+          follow
+        };
+      }
+
+      function renderFilters() {
+        els.filters.innerHTML = "";
+        for (const item of tones) {
+          const button = document.createElement("button");
+          button.className = `chip${item.id === activeTone ? " active" : ""}`;
+          button.type = "button";
+          button.textContent = item.label;
+          button.addEventListener("click", () => {
+            activeTone = item.id;
+            highlightedTopic = null;
+            const pool = filteredSituations();
+            if (pool.length && !pool.some((s) => s.id === activeId)) activeId = pool[0].id;
+            render();
+          });
+          els.filters.appendChild(button);
+        }
+      }
+
+      function render() {
+        renderFilters();
+        const list = filteredSituations();
+        els.count.textContent = `${list.length}개 상황`;
+        els.list.innerHTML = "";
+
+        if (activeTone === "favorite") {
+          els.count.textContent = `${favorites.length}개 저장`;
+          renderFavoriteMode();
+          return;
+        }
+
+        if (!list.length) {
+          els.list.innerHTML = `<div class="empty">검색 결과가 없어.</div>`;
+          els.detail.innerHTML = `<div class="empty">다른 키워드로 찾아봐.</div>`;
+          return;
+        }
+
+        if (!list.some((s) => s.id === activeId)) activeId = list[0].id;
+        for (const situation of list) {
+          const button = document.createElement("button");
+          button.className = `situation${situation.id === activeId ? " active" : ""}`;
+          button.type = "button";
+          button.innerHTML = `<strong>${situation.title}</strong><span>${situation.label}</span>`;
+          button.addEventListener("click", () => {
+            activeId = situation.id;
+            highlightedTopic = null;
+            render();
+            scrollDetail();
+          });
+          els.list.appendChild(button);
+        }
+
+        renderDetail(situations.find((s) => s.id === activeId) || list[0]);
+      }
+
+      function renderDetail(situation) {
+        const topics = situation.topics.filter((item) => activeTone === "all" || item.tone === activeTone || situation.tone === activeTone);
+        const visibleTopics = topics.length ? topics : situation.topics;
+        els.detail.innerHTML = "";
+
+        const summary = document.createElement("section");
+        summary.className = "summary";
+        summary.innerHTML = `
+          <div class="summary-head">
+            <h2>${situation.title}</h2>
+            <span class="tag">${toneLabel(situation.tone)}</span>
+          </div>
+          <div class="starter">${situation.starter}</div>
+          <div class="why">피하기: ${situation.avoid}</div>
+          <div class="quick-row">
+            <button class="action" type="button" data-action="random">이 상황 랜덤</button>
+            <button class="action secondary" type="button" data-action="copy-starter">첫마디 복사</button>
+          </div>
+        `;
+        summary.querySelector('[data-action="random"]').addEventListener("click", () => {
+          const pick = visibleTopics[Math.floor(Math.random() * visibleTopics.length)];
+          highlightedTopic = pick.id;
+          renderDetail(situation);
+        });
+        summary.querySelector('[data-action="copy-starter"]').addEventListener("click", () => copyText(situation.starter));
+        els.detail.appendChild(summary);
+
+        const topicList = document.createElement("div");
+        topicList.className = "topic-list";
+        for (const item of visibleTopics) {
+          topicList.appendChild(renderTopicCard(situation, item));
+        }
+        els.detail.appendChild(topicList);
+
+        renderFavoritePanel();
+      }
+
+      function renderTopicCard(situation, item) {
+        const card = document.createElement("article");
+        card.className = `topic${item.id === highlightedTopic ? " highlight" : ""}`;
+        const favKey = `${situation.id}:${item.id}`;
+        const saved = favorites.some((fav) => fav.key === favKey);
+        card.innerHTML = `
+          <div class="topic-top">
+            <h3>${item.text}</h3>
+            <span class="tone ${item.tone}">${toneLabel(item.tone)}</span>
+          </div>
+          <div class="why">${item.why}</div>
+          <div class="follow">${item.follow.map((line) => `<span>${line}</span>`).join("")}</div>
+          <div class="topic-actions">
+            <button class="action secondary" type="button" data-copy>복사</button>
+            <button class="action light" type="button" data-save>${saved ? "저장됨" : "저장"}</button>
+          </div>
+        `;
+        card.querySelector("[data-copy]").addEventListener("click", () => copyText(item.text));
+        card.querySelector("[data-save]").addEventListener("click", () => {
+          toggleFavorite(situation, item);
+          renderDetail(situation);
+        });
+        return card;
+      }
+
+      function renderFavoritePanel() {
+        const panel = document.createElement("section");
+        panel.className = "favorite-panel";
+        panel.innerHTML = `<h2>저장한 질문</h2>`;
+        const list = document.createElement("div");
+        list.className = "favorite-list";
+        if (!favorites.length) {
+          list.innerHTML = `<div class="favorite-item">아직 저장한 질문이 없어.</div>`;
+        } else {
+          for (const fav of favorites.slice(0, 5)) {
+            const item = document.createElement("div");
+            item.className = "favorite-item";
+            item.textContent = fav.text;
+            list.appendChild(item);
+          }
+        }
+        panel.appendChild(list);
+        els.detail.appendChild(panel);
+      }
+
+      function renderFavoriteMode() {
+        els.list.innerHTML = "";
+        els.detail.innerHTML = "";
+        if (!favorites.length) {
+          els.list.innerHTML = `<div class="empty">저장한 질문이 없어.</div>`;
+          els.detail.innerHTML = `<div class="empty">마음에 드는 질문을 저장하면 여기 모아둘 수 있어.</div>`;
+          return;
+        }
+        for (const fav of favorites) {
+          const button = document.createElement("button");
+          button.className = "situation";
+          button.type = "button";
+          button.innerHTML = `<strong>${fav.text}</strong><span>${fav.situationTitle}</span>`;
+          button.addEventListener("click", () => copyText(fav.text));
+          els.list.appendChild(button);
+        }
+        const panel = document.createElement("section");
+        panel.className = "summary";
+        panel.innerHTML = `
+          <div class="summary-head">
+            <h2>저장함</h2>
+            <span class="tag">${favorites.length}개</span>
+          </div>
+          <div class="starter">저장한 질문을 누르면 바로 복사돼.</div>
+          <div class="quick-row">
+            <button class="action secondary" type="button" data-copy-all>전체 복사</button>
+            <button class="action light" type="button" data-clear>저장함 비우기</button>
+          </div>
+        `;
+        panel.querySelector("[data-copy-all]").addEventListener("click", () => copyText(favorites.map((fav) => `- ${fav.text}`).join("\\n")));
+        panel.querySelector("[data-clear]").addEventListener("click", () => {
+          favorites = [];
+          saveFavorites();
+          render();
+          toast("저장함을 비웠어");
+        });
+        els.detail.appendChild(panel);
+      }
+
+      function filteredSituations() {
+        const q = els.search.value.trim().toLowerCase();
+        return situations.filter((situation) => {
+          const toneMatch = activeTone === "all" || activeTone === "favorite" || situation.tone === activeTone || situation.topics.some((topicItem) => topicItem.tone === activeTone);
+          const text = `${situation.title} ${situation.label} ${situation.starter} ${situation.topics.map((item) => item.text).join(" ")}`.toLowerCase();
+          return toneMatch && (!q || text.includes(q));
+        });
+      }
+
+      function toggleFavorite(situation, item) {
+        const key = `${situation.id}:${item.id}`;
+        const index = favorites.findIndex((fav) => fav.key === key);
+        if (index >= 0) {
+          favorites.splice(index, 1);
+          toast("저장을 취소했어");
+        } else {
+          favorites.unshift({ key, text: item.text, situationTitle: situation.title });
+          toast("저장했어");
+        }
+        saveFavorites();
+      }
+
+      function loadFavorites() {
+        try {
+          return JSON.parse(localStorage.getItem("conversation-topic-favorites") || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function saveFavorites() {
+        localStorage.setItem("conversation-topic-favorites", JSON.stringify(favorites));
+      }
+
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const area = document.createElement("textarea");
+            area.value = text;
+            area.style.position = "fixed";
+            area.style.left = "-999px";
+            document.body.appendChild(area);
+            area.focus();
+            area.select();
+            document.execCommand("copy");
+            area.remove();
+          }
+          toast("복사했어");
+        } catch {
+          toast("복사가 막혔어");
+        }
+      }
+
+      function scrollDetail() {
+        if (window.innerWidth <= 860) {
+          els.detail.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+
+      function toast(message) {
+        els.toast.textContent = message;
+        els.toast.classList.add("show");
+        clearTimeout(toast.timer);
+        toast.timer = setTimeout(() => els.toast.classList.remove("show"), 1300);
+      }
+
+      function toneLabel(tone) {
+        return {
+          all: "전체",
+          safe: "부담 적게",
+          light: "가볍게",
+          fun: "웃기게",
+          deep: "깊게"
+        }[tone] || tone;
+      }
+
+      function hash(text) {
+        let value = 0;
+        for (let i = 0; i < text.length; i += 1) {
+          value = (value * 31 + text.charCodeAt(i)) >>> 0;
+        }
+        return `t${value.toString(36)}`;
+      }
+    })();
+  </script>
+</body>
+</html>
